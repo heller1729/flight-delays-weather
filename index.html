@@ -80,7 +80,7 @@
         <label class="chk"><input type="checkbox" id="s2-jan"> Leave out January 2022 (a very snowy month at many airports)</label>
       </div>
       <figure class="card">
-        <figcaption><h4>Winter months by snowfall: cancellations vs. delay</h4><p class="sub">December to February, 2022 to 2024. Each band lists its airport-months and distinct airports</p></figcaption>
+        <figcaption><h4>Winter months by snowfall: cancellations vs. delay</h4><p class="sub">December to February, 2022 to 2024. Each band lists its airport-months and distinct airports</p><p class="how">hover a snow band: it lights up in both panels and compares with no-snow months</p></figcaption>
         <div class="legend" id="lg-s2"></div>
         <div class="chart" id="s2"></div>
         <p class="caveat"><strong>Caveat.</strong> December to February only, airport-months with measured snowfall and 100+ flights. Compares different airports, so differences in airport size and carriers are not removed. Cancelled flights carry no delay minutes, so delay per flight understates disruption in snowy months. Association, not cause. About 40% of weather stations do not measure snowfall; those airports are excluded.</p>
@@ -103,7 +103,7 @@
         </div>
       </div>
       <figure class="card">
-        <figcaption><h4>Extra cancellations in the snowier year, by airport</h4><p class="sub">Median over each airport's month pairs, adjusted for cancellations outside the region. Label: pairs &middot; median extra snow</p></figcaption>
+        <figcaption><h4>Extra cancellations in the snowier year, by airport</h4><p class="sub">Median over each airport's month pairs, adjusted for cancellations outside the region. Label: pairs &middot; median extra snow</p><p class="how">hover an airport to see every month pair behind its median; click to open it</p></figcaption>
         <div class="legend" id="lg-s3"></div>
         <div class="chart" id="s3"></div>
         <p class="caveat"><strong>Caveat.</strong> Monthly data from 38 Great Lakes airports, 2022 to 2024: association, not proven cause. In 32 of 38 airports, the snowier year had a higher cancellation rate than the same month in a less snowy year, after adjusting for cancellations outside the region. Snowfall is measured at one weather station per airport. Cancellations can also come from weather at the departure airport.</p>
@@ -152,7 +152,7 @@
     <p class="hint" id="ap-hint"></p>
     <div class="grid2">
       <figure class="card">
-        <figcaption><h4 id="map-title">Airports</h4><p class="sub" id="map-sub"></p></figcaption>
+        <figcaption><h4 id="map-title">Airports</h4><p class="sub" id="map-sub"></p><p class="how">hover a circle to find it in the table below; hover a table row to ring it here</p></figcaption>
         <div class="legend" id="lg-map"></div>
         <div class="chart" id="map"></div>
         <p class="caveat" id="map-off"></p>
@@ -181,7 +181,7 @@
       <label class="chk"><input type="checkbox" id="al-ext" checked> Include extreme airline-months (<span id="al-extn"></span> airline-months, incl. Southwest Dec 2022)</label>
     </div></div>
     <figure class="card">
-      <figcaption><h4 id="al-title">Cancellations per 1,000 arriving flights, winter vs. summer, by year</h4><p class="sub">Winter = January, February and December of each calendar year; summer = June to August. All airports.</p></figcaption>
+      <figcaption><h4 id="al-title">Cancellations per 1,000 arriving flights, winter vs. summer, by year</h4><p class="sub">Winter = January, February and December of each calendar year; summer = June to August. All airports.</p><p class="how">hover a row to focus it (Delta and Endeavor stay together); hover or click a year in the legend</p></figcaption>
       <div class="legend" id="lg-al"></div>
       <div class="chart" id="al"></div>
       <p class="caveat"><strong>Delta and Endeavor.</strong> Delta mainline flights only. At the same airports and months, Delta's wholly owned regional, Endeavor, cancelled more often (3.0% vs. 1.2%), so part of Delta's low rate may reflect cancellations falling on its regional partner. Other regional partners are not included.</p>
@@ -189,13 +189,13 @@
     </figure>
     <div class="grid2 even">
       <figure class="card">
-        <figcaption><h4 id="al2-title">One airline, month by month</h4><p class="sub">Each line is one year. Hollow points have fewer than 30 flights.</p></figcaption>
+        <figcaption><h4 id="al2-title">One airline, month by month</h4><p class="sub">Each line is one year. Hollow points have fewer than 30 flights.</p><p class="how">hover a month to compare all three years</p></figcaption>
         <div class="controls tight"><label>Airline <select id="al-pick"></select></label></div>
         <div class="legend" id="lg-al2"></div>
         <div class="chart" id="al2"></div>
       </figure>
       <figure class="card">
-        <figcaption><h4 id="hub-title">Airlines at one airport</h4><p class="sub">The 30 busiest airports. Each dot is one year; hollow dots have fewer than 30 flights.</p></figcaption>
+        <figcaption><h4 id="hub-title">Airlines at one airport</h4><p class="sub">The 30 busiest airports. Each dot is one year; hollow dots have fewer than 30 flights.</p><p class="how">hover a row to focus an airline; click a year in the legend to keep it</p></figcaption>
         <div class="controls tight">
           <label>Airport <select id="hub-ap"></select></label>
           <label>Season <select id="hub-season"></select></label>
@@ -205,7 +205,7 @@
       </figure>
     </div>
     <figure class="card">
-      <figcaption><h4 id="tier-title">Airline types (secondary view)</h4><p class="sub">Legacy (AA, DL, UA, AS, HA), budget (WN, B6, NK, F9, G4) and regional (11 airlines), all airports. Each dot is one year. Uses the measure and extreme-month toggle above.</p></figcaption>
+      <figcaption><h4 id="tier-title">Airline types (secondary view)</h4><p class="sub">Legacy (AA, DL, UA, AS, HA), budget (WN, B6, NK, F9, G4) and regional (11 airlines), all airports. Each dot is one year. Uses the measure and extreme-month toggle above.</p><p class="how">click a year in the legend to focus it</p></figcaption>
       <div class="legend" id="lg-tier"></div>
       <div class="chart" id="tier"></div>
       <p class="caveat"><strong>Read with care.</strong> Regional airlines fly under contract for legacy airlines. These groups are not independent, and in disruptions mainline airlines may cancel regional flights first, which would make legacy rates look lower. Delta, Alaska, etc. = mainline flights only; their regional partners are not included.</p>
@@ -219,7 +219,7 @@
     <h2>More views</h2>
     <p class="intro">Secondary views asked for in the interviews. They support the story but are not its main claims.</p>
     <figure class="card">
-      <figcaption><h4 id="hm-title">Hubs by month</h4><p class="sub">Arrivals at each airport, all airlines. Pick a year to see how much one bad month can differ between years.</p></figcaption>
+      <figcaption><h4 id="hm-title">Hubs by month</h4><p class="sub">Arrivals at each airport, all airlines. Pick a year to see how much one bad month can differ between years.</p><p class="how">hover a cell to see that month in every year; click to open the airport</p></figcaption>
       <div class="controls tight">
         <label>Airports <select id="hm-set"><option value="hubs">Six connecting hubs</option><option value="gl">Ten busiest Great Lakes airports</option></select></label>
         <label>Year <select id="hm-year"></select></label>
@@ -229,13 +229,13 @@
       <div class="chart" id="hm"></div>
     </figure>
     <figure class="card">
-      <figcaption><h4>Airports better or worse than their airlines predict</h4><p class="sub">Each dot is an airport, 2022 to 2024. Vertical position: its delay rate minus the rate expected from the airlines that fly there (using those airlines' performance at other airports).</p></figcaption>
+      <figcaption><h4>Airports better or worse than their airlines predict</h4><p class="sub">Each dot is an airport, 2022 to 2024. Vertical position: its delay rate minus the rate expected from the airlines that fly there (using those airlines' performance at other airports).</p><p class="how">move near a dot: the line is its gap from expected, the ticks are the limits for its size</p></figcaption>
       <div class="legend" id="lg-fn"></div>
       <div class="chart" id="fn"></div>
       <p class="caveat"><strong>Caveat.</strong> Compares each airport's delay rate with the rate expected from the airlines that serve it, based on those airlines' performance at other airports. It does not account for airspace congestion, air traffic control, local weather or route mix, so &lsquo;worse than its airlines predict&rsquo; does not mean the airport itself is at fault. Which airports are flagged depends on the adjustment method. Airports not shown: MYR, VPS and 34 others whose weather data could not be matched.</p>
     </figure>
     <figure class="card">
-      <figcaption><h4>National background: every month, 2022 to 2024</h4><p class="sub">All airports and airlines. Three separate charts, each with its own scale.</p></figcaption>
+      <figcaption><h4>National background: every month, 2022 to 2024</h4><p class="sub">All airports and airlines. Three separate charts, each with its own scale.</p><p class="how">hover any chart: all three follow the same month</p></figcaption>
       <div class="controls tight"><label class="chk"><input type="checkbox" id="tr-ext" checked> Include extreme airline-months</label></div>
       <div class="legend" id="lg-tr"></div>
       <div class="grid3"><div class="chart" id="tr1"></div><div class="chart" id="tr2"></div><div class="chart" id="tr3"></div></div>

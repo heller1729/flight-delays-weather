@@ -10,6 +10,8 @@ const CN = {
   "9E": "Endeavor", PT: "Piedmont", YV: "Mesa", QX: "Horizon", C5: "CommuteAir", ZW: "Air Wisconsin", G7: "GoJet"
 };
 const cname = c => `${CN[c.carrier] || c.name} (${c.carrier})`;
+const rkey = c => c.carrier === "DL" || c.carrier === "9E" ? `${c.carrier}|dl9e` : c.carrier;
+const rhov = c => c.carrier === "DL" || c.carrier === "9E" ? "dl9e" : c.carrier;
 
 const Airlines = {
   A: { meas: "cr", grp: "all", ext: true, pick: "DL", hub: "MSP", hs: "w" },
@@ -64,7 +66,7 @@ const Airlines = {
   tierChart() {
     const A = this.A, am = AM[A.meas];
     d3.select("#tier-title").text(`Airline types (secondary view): ${am.short}, winter vs. summer`);
-    legend("lg-tier", YRS.map(y => ({ lab: String(y), col: YC[y], type: "dot" })));
+    legend("lg-tier", YRS.map(y => ({ lab: String(y), col: YC[y], type: "dot", key: y })));
     const ts = ["legacy", "budget", "regional"];
     const data = ts.map(t => {
       const rows = D.cm.filter(r => D.meta.carriers.find(c => c.carrier === r.carrier).tier === t);
@@ -99,19 +101,20 @@ const Airlines = {
         .attr("stroke", C.grey).attr("stroke-width", 3).attr("stroke-linecap", "round");
       const dots = data.flatMap(d => d.vals[k].map(v => ({ ...v, d, k })));
       const p = g.append("g").selectAll("circle").data(dots).join("circle")
-        .attr("cx", v => x(v.v)).attr("cy", v => y(v.d.t) + rh / 2).attr("r", 6)
+        .attr("cx", v => x(v.v)).attr("cy", v => y(v.d.t) + rh / 2).attr("r", 6).attr("data-y", v => v.y)
         .attr("fill", v => YC[v.y]).attr("stroke", C.surf).attr("stroke-width", 2);
       bindTip(p, v => `<div class="t">${v.d.lab} &middot; ${v.y}</div><div class="m" style="margin:0 0 4px">${ttl}${A.ext ? "" : ", extreme airline-months left out"}</div>` +
         row("Arriving flights", fnum(v.s.fl)) + row("Cancellations per 1,000", f1(v.s.cx / v.s.fl * 1000)) +
         row("Delayed 15+ min", pct(v.s.dl / v.s.fl, 1)) + row("When late, minutes late", f1(v.s.mins / v.s.dl)) +
         `<div class="m">Groups are not independent: regionals fly for legacy airlines.</div>`);
     });
+    linkLegend("lg-tier", ["#tier"]);
   },
 
   main() {
     const A = this.A, am = AM[A.meas];
     d3.select("#al-title").text(`${am.lab}, winter vs. summer, by year`);
-    legend("lg-al", [...YRS.map(y => ({ lab: String(y), col: YC[y], type: "dot" })),
+    legend("lg-al", [...YRS.map(y => ({ lab: String(y), col: YC[y], type: "dot", key: y })),
     { lab: "Fewer than 30 flights", col: C.ink2, type: "hollow dot" }, { lab: "Range across the 3 years", col: C.grey, type: "line" }]);
     let cs = this.order();
     if (A.grp === "main") cs = cs.filter(c => c.tier !== "regional" || c.pair);
@@ -145,7 +148,7 @@ const Airlines = {
       if (i === 0 || stack) {
         const lb = g.append("g").selectAll("text").data(data).join("text").attr("class", "dl")
           .attr("x", -8).attr("y", d => y(d.c.carrier) + rh / 2).attr("dy", "0.35em").attr("text-anchor", "end")
-          .style("font-size", "12px").style("font-weight", d => d.c.carrier === "DL" || d.c.pair ? 600 : 400);
+          .style("font-size", "12px").style("font-weight", d => d.c.carrier === "DL" || d.c.pair ? 600 : 400).attr("data-k", d => rkey(d.c));
         lb.text(d => {
           const t = stack ? d.c.carrier : cname(d.c);
           return d.c.pair ? `↳ ${t}` : t;
@@ -161,19 +164,25 @@ const Airlines = {
       const rg = g.append("g").selectAll("line").data(data).join("line")
         .attr("y1", d => y(d.c.carrier) + rh / 2).attr("y2", d => y(d.c.carrier) + rh / 2)
         .attr("x1", d => x(d3.min(d.vals[k], v => v.v) || 0)).attr("x2", d => x(d3.max(d.vals[k], v => v.v) || 0))
-        .attr("stroke", C.grey).attr("stroke-width", 3).attr("stroke-linecap", "round");
+        .attr("stroke", C.grey).attr("stroke-width", 3).attr("stroke-linecap", "round").attr("data-k", d => rkey(d.c));
+      const rh_ = g.append("g").selectAll("rect").data(data).join("rect").attr("class", "hit")
+        .attr("x", i === 0 && !stack ? -m.l : 0).attr("width", i === 0 && !stack ? pw + m.l : pw).attr("y", d => y(d.c.carrier)).attr("height", rh);
+      hover(rh_, f.g, d => rhov(d.c));
       const dots = data.flatMap(d => d.vals[k].filter(v => v.v != null).map(v => ({ ...v, c: d.c, k, other: d.vals[k === "w" ? "s" : "w"].find(o => o.y === v.y) })));
-      const p = g.append("g").selectAll("circle").data(dots).join("circle")
+      const p = g.append("g").selectAll("circle").data(dots).join("circle").attr("data-k", d => rkey(d.c)).attr("data-y", d => d.y)
         .attr("cx", d => x(d.v)).attr("cy", d => y(d.c.carrier) + rh / 2).attr("r", 5.5)
         .attr("fill", d => d.s.fl < MIN_FL ? C.surf : YC[d.y]).attr("stroke", d => d.s.fl < MIN_FL ? YC[d.y] : C.surf).attr("stroke-width", 2);
       bindTip(p, d => this.tipHtml(d));
+      hover(p, f.g, d => rhov(d.c));
       if (k === "w" && A.ext && A.meas === "cr") {
         const wn = dots.find(d => d.c.carrier === "WN" && d.y === 2022);
         if (wn) g.append("text").attr("class", "vl").attr("x", x(wn.v) - 9).attr("y", y("WN") + rh / 2).attr("dy", "0.35em")
           .attr("text-anchor", "end").style("font-size", "11px").style("fill", C.ink)
-          .style("paint-order", "stroke").style("stroke", C.surf).style("stroke-width", 4).text("2022 incl. Dec meltdown");
+          .style("paint-order", "stroke").style("stroke", C.surf).style("stroke-width", 4).style("pointer-events", "none")
+          .attr("data-k", "WN").attr("data-y", 2022).text("2022 incl. Dec meltdown");
       }
     });
+    linkLegend("lg-al", ["#al"]);
   },
 
   tipHtml(d) {
@@ -194,7 +203,7 @@ const Airlines = {
   pickChart() {
     const A = this.A, am = AM[A.meas], c = D.meta.carriers.find(x => x.carrier === A.pick);
     d3.select("#al2-title").text(`${cname(c)}: ${am.short}, month by month`);
-    legend("lg-al2", [...YRS.map(y => ({ lab: String(y), col: YC[y], type: "line" })), { lab: "Extreme airline-month", col: C.ink, type: "hollow dot" }]);
+    legend("lg-al2", [...YRS.map(y => ({ lab: String(y), col: YC[y], type: "line", key: y })), { lab: "Extreme airline-month", col: C.ink, type: "hollow dot" }]);
     const rows = (CMBY.get(A.pick) || []).filter(r => A.ext || !r.ext).map(r => ({ ...r, v: r.fl ? am.f(r) : null }));
     const m = { t: 10, r: 14, b: 42, l: 50 };
     const f = frame("al2", 270, m);
@@ -209,14 +218,28 @@ const Airlines = {
     const ln = d3.line().x(d => x(d.month)).y(d => y(d.v)).defined(d => d.v != null);
     YRS.forEach(yr => {
       const s = rows.filter(r => r.year === yr).sort((a, b) => a.month - b.month);
-      f.g.append("path").attr("d", ln(s)).attr("fill", "none").attr("stroke", YC[yr]).attr("stroke-width", 2);
-      const p = f.g.append("g").selectAll("circle").data(s).join("circle")
+      f.g.append("path").attr("d", ln(s)).attr("fill", "none").attr("stroke", YC[yr]).attr("stroke-width", 2).attr("data-y", yr);
+      f.g.append("g").selectAll("circle").data(s).join("circle").attr("class", "pt").attr("data-y", yr)
         .attr("cx", d => x(d.month)).attr("cy", d => y(d.v)).attr("r", d => d.ext ? 6 : 3.6)
         .attr("fill", d => d.ext ? C.surf : YC[yr]).attr("stroke", d => d.ext ? C.ink : C.surf).attr("stroke-width", d => d.ext ? 2 : 1.5);
-      bindTip(p, d => `<div class="t">${cname(c)} &middot; ${MONL[d.month - 1]} ${d.year}</div>` + row("Arriving flights", fnum(d.fl)) +
-        row("Cancellations per 1,000", f1(d.cx / d.fl * 1000)) + row("Delayed 15+ min", pct(d.dl / d.fl, 1)) +
-        row("When late, minutes late", d.dl ? f1(d.mins / d.dl) : "n/a") + (d.ext ? `<div class="m">Flagged as an extreme month for this airline</div>` : ""));
     });
+    const st = x.step(), pr = (d, on) => d.ext ? 6 : on ? 5.5 : 3.6;
+    const gd = f.g.append("line").attr("class", "guide").attr("y1", 0).attr("y2", f.h).style("display", "none");
+    const pts_ = f.g.selectAll("circle.pt");
+    f.g.append("g").selectAll("rect").data(d3.range(1, 13)).join("rect").attr("class", "hit x")
+      .attr("x", m_ => x(m_) - st / 2).attr("width", st).attr("y", 0).attr("height", f.h)
+      .on("mouseenter", (ev, m_) => {
+        gd.style("display", null).attr("x1", x(m_)).attr("x2", x(m_));
+        pts_.attr("r", d => pr(d, d.month === m_));
+        const ys = YRS.map(yr => rows.find(r => r.year === yr && r.month === m_));
+        tip.show(ev, `<div class="t">${cname(c)} &middot; ${MONL[m_ - 1]}, each year</div><div class="sp">${am.lab}</div>` +
+          spark(ys.map((d, i) => ({ lab: String(YRS[i]), v: d && d.v != null ? d.v : null, col: YC[YRS[i]], none: A.ext ? "no flights" : "left out or none" })), am.fmt, { vw: 64 }) +
+          `<div class="sp">Arriving flights</div>` + ys.map((d, i) => row(String(YRS[i]), d ? fnum(d.fl) + (d.ext ? " (extreme)" : "") : "n/a")).join("") +
+          (ys.some(d => d && d.ext) ? `<div class="m">Extreme = flagged as an extreme month for this airline</div>` : ""));
+      })
+      .on("mousemove", ev => tip.move(ev))
+      .on("mouseleave", () => { gd.style("display", "none"); pts_.attr("r", d => pr(d, false)); tip.hide(); });
+    linkLegend("lg-al2", ["#al2"]);
   },
 
   hubOpen(code) {
@@ -229,7 +252,7 @@ const Airlines = {
   hubChart() {
     const A = this.A, am = AM[A.meas], ms = seas(A.hs).m;
     d3.select("#hub-title").text(`Airlines at ${A.hub} ${AP.get(A.hub).city}: ${am.short}`);
-    legend("lg-hub", [...YRS.map(y => ({ lab: String(y), col: YC[y], type: "dot" })), { lab: "Fewer than 30 flights", col: C.ink2, type: "hollow dot" }]);
+    legend("lg-hub", [...YRS.map(y => ({ lab: String(y), col: YC[y], type: "dot", key: y })), { lab: "Fewer than 30 flights", col: C.ink2, type: "hollow dot" }]);
     const rows = D.aam.filter(r => r.airport === A.hub && (A.ext || !r.ext) && ms.includes(r.month));
     const by = d3.group(rows, r => r.carrier);
     const data = [...by].map(([c, rs]) => {
@@ -253,18 +276,23 @@ const Airlines = {
     axLab(f.g, f.w / 2, f.h + 36, `${am.lab}, ${seas(A.hs).lab}`);
     f.g.append("g").selectAll("text").data(data).join("text").attr("class", "dl").style("font-size", "12px")
       .attr("x", -8).attr("y", d => y(d.c.carrier) + rh / 2).attr("dy", "0.35em").attr("text-anchor", "end")
-      .text(d => cname(d.c));
-    f.g.append("g").selectAll("line").data(data).join("line")
+      .attr("data-k", d => d.c.carrier).text(d => cname(d.c));
+    f.g.append("g").selectAll("line").data(data).join("line").attr("data-k", d => d.c.carrier)
       .attr("y1", d => y(d.c.carrier) + rh / 2).attr("y2", d => y(d.c.carrier) + rh / 2)
       .attr("x1", d => x(d3.min(d.vals.filter(v => v.v != null), v => v.v) || 0)).attr("x2", d => x(d3.max(d.vals.filter(v => v.v != null), v => v.v) || 0))
       .attr("stroke", C.grey).attr("stroke-width", 3).attr("stroke-linecap", "round");
+    const hr = f.g.append("g").selectAll("rect").data(data).join("rect").attr("class", "hit")
+      .attr("x", -m.l).attr("width", f.w + m.l).attr("y", d => y(d.c.carrier)).attr("height", rh);
+    hover(hr, f.g, d => d.c.carrier);
     const dots = data.flatMap(d => d.vals.filter(v => v.v != null).map(v => ({ ...v, c: d.c })));
-    const p = f.g.append("g").selectAll("circle").data(dots).join("circle")
+    const p = f.g.append("g").selectAll("circle").data(dots).join("circle").attr("data-k", d => d.c.carrier).attr("data-y", d => d.y)
       .attr("cx", d => x(d.v)).attr("cy", d => y(d.c.carrier) + rh / 2).attr("r", 5)
       .attr("fill", d => d.s.fl < MIN_FL ? C.surf : YC[d.y]).attr("stroke", d => d.s.fl < MIN_FL ? YC[d.y] : C.surf).attr("stroke-width", 2);
     bindTip(p, d => `<div class="t">${cname(d.c)} at ${A.hub} &middot; ${d.y}</div><div class="m" style="margin:0 0 4px">${seas(A.hs).lab}</div>` +
       row("Arriving flights", fnum(d.s.fl)) + row("Cancellations per 1,000", f1(d.s.cx / d.s.fl * 1000)) +
       row("Delayed 15+ min", pct(d.s.dl / d.s.fl, 1)) + row("When late, minutes late", d.s.dl ? f1(d.s.mins / d.s.dl) : "n/a") +
       (d.s.fl < MIN_FL ? `<div class="m">Fewer than 30 flights: not reliable</div>` : ""));
+    hover(p, f.g, d => d.c.carrier);
+    linkLegend("lg-hub", ["#hub"]);
   }
 };

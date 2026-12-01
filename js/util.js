@@ -100,6 +100,49 @@ function bindTip(sel, html) {
     .on("mouseleave", () => tip.hide());
 }
 
+function hl(root, k, a = "k") {
+  const cls = a === "k" ? "dim" : "dimy";
+  root.selectAll(`[data-${a}]`).classed(cls, function () { return k != null && !this.dataset[a].split("|").includes(String(k)); });
+}
+
+function hover(sel, root, key) {
+  return sel.on("mouseenter.hl", (ev, d) => hl(root, key(d))).on("mouseleave.hl", () => hl(root, null));
+}
+
+function linkLegend(id, roots) {
+  const el = d3.select("#" + id), its = el.selectAll(".it[data-key]");
+  const pin = () => el.attr("data-pin") || null;
+  const set = k => roots.forEach(r => hl(d3.select(r), k, "y"));
+  its.on("mouseenter", function () { set(this.dataset.key); })
+    .on("mouseleave", () => set(pin()))
+    .on("click", function () {
+      const k = pin() === this.dataset.key ? null : this.dataset.key;
+      el.attr("data-pin", k);
+      its.classed("off", function () { return k != null && this.dataset.key !== k; });
+      set(k);
+    });
+  set(pin());
+  its.classed("off", function () { return pin() != null && this.dataset.key !== pin(); });
+}
+
+function spark(items, fmt, o = {}) {
+  const w = o.w || 220, lw = o.lw || 42, vw = o.vw || 58, rh = 17, bw = w - lw - vw;
+  const vs = items.filter(d => d.v != null).map(d => d.v);
+  const lo = Math.min(0, d3.min(vs) ?? 0), hi = Math.max(0, d3.max(vs) ?? 1);
+  const x = v => lw + bw * (v - lo) / ((hi - lo) || 1);
+  let s = `<svg class="spk" width="${w}" height="${items.length * rh + 2}">`;
+  if (lo < 0) s += `<line x1="${x(0)}" x2="${x(0)}" y1="0" y2="${items.length * rh}" stroke="currentColor" stroke-opacity=".45"/>`;
+  items.forEach((d, i) => {
+    const y = i * rh, b = d.hi ? ' font-weight="700"' : "";
+    s += `<text x="0" y="${y + 12}"${b}>${d.lab}</text>`;
+    if (d.v == null) { s += `<text x="${w}" y="${y + 12}" text-anchor="end" opacity=".7">${d.none || "n/a"}</text>`; return; }
+    const a = x(Math.min(0, d.v)), e = x(Math.max(0, d.v));
+    s += `<rect x="${a}" y="${y + 4}" width="${Math.max(1.5, e - a)}" height="10" rx="2" fill="${d.col}"${d.dim ? ' fill-opacity=".45"' : ""}/>`;
+    s += `<text x="${w}" y="${y + 12}" text-anchor="end"${b}>${fmt(d.v)}</text>`;
+  });
+  return s + "</svg>";
+}
+
 function legend(id, items) {
   const el = d3.select("#" + id).html("");
   items.forEach(it => {
@@ -113,6 +156,7 @@ function legend(id, items) {
       return;
     }
     const s = el.append("span").attr("class", "it");
+    if (it.key != null) s.attr("data-key", it.key).attr("title", "Hover to focus, click to keep it focused");
     const sw = s.append("span").attr("class", "sw " + (it.type || ""));
     if (it.type === "hollow") sw.style("border-color", it.col);
     else sw.style("background", it.col);

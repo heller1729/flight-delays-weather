@@ -105,7 +105,16 @@ const Airports = {
       .attr("fill", d => this.color(d));
     c.filter(d => d.a.airport === sel).raise();
     bindTip(c, d => this.tipHtml(d));
-    c.on("click", (ev, d) => this.open(d.a.airport, false));
+    c.on("click", (ev, d) => this.open(d.a.airport, false))
+      .on("mouseenter.lk", (ev, d) => this.rowHl(d.a.airport)).on("mouseleave.lk", () => this.rowHl(null));
+    const ring = z.append("circle").attr("class", "ring").style("display", "none");
+    const byAp = new Map(on.map(d => [d.a.airport, d]));
+    this.mapHl = code => {
+      const d = code && byAp.get(code);
+      if (!d || !d.show) { c.classed("soft", false); return ring.style("display", "none"); }
+      ring.style("display", null).attr("cx", d.p[0]).attr("cy", d.p[1]).attr("r", (Math.max(2.6, rs(d.s.fl)) + 4) / k).raise();
+      c.classed("soft", x => x !== d);
+    };
     const lab = on.filter(d => d.show && (d.a.airport === sel || (this.A.region === "gl" ? d.s.fl > mx * 0.12 : d.s.fl > mx * 0.45)));
     z.append("g").selectAll("text").data(lab).join("text").attr("class", "dl")
       .attr("x", d => d.p[0] + (Math.max(2.6, rs(d.s.fl)) + 3) / k).attr("y", d => d.p[1]).attr("dy", d => d.a.airport === "MDW" ? "1.3em" : "0.35em")
@@ -138,6 +147,10 @@ const Airports = {
       `<div class="m">${thin ? "Fewer than 30 flights: rates not reliable. " : ""}*2022 to 2024 delay rate predicted from the airlines that fly here.</div>`;
   },
 
+  rowHl(code) {
+    d3.selectAll("#ap-tbl tbody tr").classed("hov", d => d.a.airport === code);
+  },
+
   table() {
     const A = this.A;
     const cols = [
@@ -166,6 +179,8 @@ const Airports = {
     t.append("tbody").selectAll("tr").data(data).join("tr")
       .attr("class", d => (d.s.fl < MIN_FL ? "thin " : "") + (d.a.airport === A.sel ? "sel" : ""))
       .on("click", (ev, d) => this.open(d.a.airport, false))
+      .on("mouseenter", (ev, d) => this.mapHl && this.mapHl(d.a.airport))
+      .on("mouseleave", () => this.mapHl && this.mapHl(null))
       .selectAll("td").data(d => cols.map(c => ({ c, d }))).join("td")
       .attr("class", x => x.c.k === "ap" ? "l ap" : x.c.l ? "l" : null)
       .attr("title", x => x.c.k === "ap" ? `${x.d.a.airport} ${x.d.a.city}` : null)
@@ -206,7 +221,7 @@ const Airports = {
 
     const mm = M[A.meas];
     el.append("h5").text(`${mm.lab}, month by month`);
-    el.append("div").attr("class", "note").text(`${mm.unit}. Each line is one year; shaded months are in the selected season.`);
+    el.append("div").attr("class", "note").text(`${mm.unit}. Each line is one year; shaded months are in the selected season. Hover a month to compare years; its snowfall lights up below.`);
     el.append("div").attr("class", "legend").attr("id", "lg-dl");
     el.append("div").attr("class", "chart").attr("id", "d-line");
     this.lineChart(a.airport);
@@ -269,7 +284,7 @@ const Airports = {
 
   lineChart(code) {
     const A = this.A, mm = M[A.meas], data = this.series(code);
-    legend("lg-dl", [...YRS.map(y => ({ lab: String(y), col: YC[y], type: "line" })), { lab: "Fewer than 30 flights", col: C.ink2, type: "hollow dot" }]);
+    legend("lg-dl", [...YRS.map(y => ({ lab: String(y), col: YC[y], type: "line", key: y })), { lab: "Fewer than 30 flights", col: C.ink2, type: "hollow dot" }]);
     const m = { t: 8, r: 10, b: 40, l: 46 };
     const f = frame("d-line", 210, m);
     const x = d3.scalePoint().domain(d3.range(1, 13)).range([0, f.w]).padding(0.4);
@@ -287,15 +302,30 @@ const Airports = {
     const ln = d3.line().x(d => x(d.m)).y(d => y(d.v)).defined(d => d.v != null);
     YRS.forEach(yr => {
       const s = (by.get(yr) || []).sort((a, b) => a.m - b.m);
-      f.g.append("path").attr("d", ln(s)).attr("fill", "none").attr("stroke", YC[yr]).attr("stroke-width", 2).attr("stroke-linejoin", "round");
-      const p = f.g.append("g").selectAll("circle").data(s).join("circle")
+      f.g.append("path").attr("d", ln(s)).attr("fill", "none").attr("stroke", YC[yr]).attr("stroke-width", 2).attr("stroke-linejoin", "round").attr("data-y", yr);
+      f.g.append("g").selectAll("circle").data(s).join("circle").attr("class", "pt").attr("data-y", yr)
         .attr("cx", d => x(d.m)).attr("cy", d => y(d.v)).attr("r", 3.6)
         .attr("fill", d => d.s.fl < MIN_FL ? C.surf : YC[yr]).attr("stroke", d => d.s.fl < MIN_FL ? YC[yr] : C.surf).attr("stroke-width", 1.5);
-      bindTip(p, d => `<div class="t">${code} &middot; ${MONL[d.m - 1]} ${d.y}</div>` + row("Arriving flights", fnum(d.s.fl)) +
-        row("Cancelled", pct(d.s.cx / d.s.fl, 2)) + row("Delayed 15+ min", pct(d.s.dl / d.s.fl, 1)) +
-        row("When late, minutes late", d.s.dl ? f1(d.s.mins / d.s.dl) : "n/a") +
-        row("Snowfall", d.snow == null ? "not measured" : f1(d.snow) + " in"));
     });
+    const gd = f.g.append("line").attr("class", "guide").attr("y1", 0).attr("y2", f.h).style("display", "none");
+    const pts_ = f.g.selectAll("circle.pt");
+    f.g.append("g").selectAll("rect").data(d3.range(1, 13)).join("rect").attr("class", "hit x")
+      .attr("x", m_ => x(m_) - st / 2).attr("width", st).attr("y", 0).attr("height", f.h)
+      .on("mouseenter", (ev, m_) => {
+        gd.style("display", null).attr("x1", x(m_)).attr("x2", x(m_));
+        pts_.attr("r", d => d.m === m_ ? 5.5 : 3.6);
+        hl(d3.select("#d-snow"), m_);
+        const ys = YRS.map(yr => data.find(d => d.y === yr && d.m === m_));
+        tip.show(ev, `<div class="t">${code} &middot; ${MONL[m_ - 1]}, each year</div><div class="sp">${mm.lab} (${mm.unit})</div>` +
+          spark(ys.map((d, i) => ({ lab: String(YRS[i]), v: d && d.v != null && isFinite(d.v) ? d.v : null, col: YC[YRS[i]], dim: d && d.s.fl < MIN_FL, none: "no flights" })), mm.fmt) +
+          `<div class="sp">Snowfall at its station</div>` +
+          ys.map((d, i) => row(String(YRS[i]), !d || d.snow == null ? "not measured" : f1(d.snow) + " in")).join("") +
+          `<div class="sp">Arriving flights</div>` + ys.map((d, i) => row(String(YRS[i]), d ? fnum(d.s.fl) : "0")).join("") +
+          (ys.some(d => d && d.s.fl < MIN_FL) ? `<div class="m">Pale bar: fewer than 30 flights</div>` : ""));
+      })
+      .on("mousemove", ev => tip.move(ev))
+      .on("mouseleave", () => { gd.style("display", "none"); pts_.attr("r", 3.6); hl(d3.select("#d-snow"), null); tip.hide(); });
+    linkLegend("lg-dl", ["#d-line"]);
   },
 
   snowChart(code) {
@@ -317,9 +347,10 @@ const Airports = {
       .call(d3.axisBottom(x).tickFormat(d => MON[d - 1][0] + (f.w > 360 ? MON[d - 1].slice(1, 3) : "")).tickSize(0).tickPadding(8));
     axLab(f.g, f.w / 2, f.h + 34, "Month");
     axLab(f.g, -36, f.h / 2, "inches", "middle", true);
-    const b = f.g.append("g").selectAll("path").data(data.filter(d => d.snow != null)).join("path")
+    const b = f.g.append("g").selectAll("path").data(data.filter(d => d.snow != null)).join("path").attr("data-k", d => d.m)
       .attr("d", d => vbar(x(d.m) + xi(d.y), xi.bandwidth(), y(0), y(d.snow), 2)).attr("fill", d => YC[d.y]);
-    const nm = f.g.append("g").selectAll("rect").data(data.filter(d => d.snow == null)).join("rect")
+    hover(b, d3.select("#d-snow"), d => d.m);
+    const nm = f.g.append("g").selectAll("rect").data(data.filter(d => d.snow == null)).join("rect").attr("data-k", d => d.m)
       .attr("x", d => x(d.m) + xi(d.y)).attr("width", xi.bandwidth()).attr("y", f.h - 5).attr("height", 5)
       .attr("fill", "none").attr("stroke", C.mute).attr("stroke-width", 1);
     bindTip(b, d => `<div class="t">${code} &middot; ${MONL[d.m - 1]} ${d.y}</div>` + row("Snowfall", f1(d.snow) + " in"));
