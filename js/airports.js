@@ -108,7 +108,7 @@ const Airports = {
     c.on("click", (ev, d) => this.open(d.a.airport, false));
     const lab = on.filter(d => d.show && (d.a.airport === sel || (this.A.region === "gl" ? d.s.fl > mx * 0.12 : d.s.fl > mx * 0.45)));
     z.append("g").selectAll("text").data(lab).join("text").attr("class", "dl")
-      .attr("x", d => d.p[0] + (Math.max(2.6, rs(d.s.fl)) + 3) / k).attr("y", d => d.p[1]).attr("dy", "0.35em")
+      .attr("x", d => d.p[0] + (Math.max(2.6, rs(d.s.fl)) + 3) / k).attr("y", d => d.p[1]).attr("dy", d => d.a.airport === "MDW" ? "1.3em" : "0.35em")
       .style("font-size", 11.5 / k + "px").style("paint-order", "stroke").style("stroke", C.surf).style("stroke-width", 3 / k)
       .style("pointer-events", "none").text(d => d.a.airport);
     const ov = off.filter(d => d.show);

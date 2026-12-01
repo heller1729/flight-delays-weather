@@ -45,7 +45,7 @@ const More = {
       .attr("x", d => x(d.m) + x.bandwidth() / 2).attr("y", d => y(d.ap) + y.bandwidth() / 2).attr("dy", "0.35em")
       .attr("text-anchor", "middle").style("font-size", "11px").style("pointer-events", "none").style("font-variant-numeric", "tabular-nums")
       .style("fill", d => RAMP.indexOf(col(d.v)) >= 4 ? C.hiText : C.ink)
-      .text(d => H.meas === "cr" ? (d.v * 100).toFixed(d.v < 0.1 ? 1 : 0) : (d.v * 100).toFixed(0));
+      .text(d => H.meas === "cr" ? (d.v * 100).toFixed(1) : (d.v * 100).toFixed(0));
     bindTip(c, d => `<div class="t">${d.ap} &middot; ${MONL[d.m - 1]} ${yr || "2022 to 2024"}</div>` + row("Arriving flights", fnum(d.s.fl)) +
       row("Cancelled", pct(d.s.cx / d.s.fl, 2)) + row("Delayed 15+ min", pct(d.s.dl / d.s.fl, 1)) +
       row("When late, minutes late", d.s.dl ? f1(d.s.mins / d.s.dl) : "n/a") + `<div class="m">All airlines; cell text in %</div>`);

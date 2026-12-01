@@ -1,7 +1,7 @@
 const AM = {
   cr: { lab: "Cancellations per 1,000 arriving flights", short: "cancellations per 1,000 flights", f: s => s.cx / s.fl * 1000, fmt: v => f1(v), tick: v => v },
   dr: { lab: "Delayed 15+ min (% of arriving flights)", short: "% delayed 15+ min", f: s => s.dl / s.fl, fmt: v => pct(v, 1), tick: v => (v * 100).toFixed(0) + "%" },
-  mpd: { lab: "When late, minutes late (per delayed flight)", short: "minutes late per delayed flight", f: s => s.mins / s.dl, fmt: v => f1(v) + " min", tick: v => v }
+  mpd: { lab: "When late, minutes late (per delayed flight, cancellations excluded)", short: "minutes late per delayed flight", f: s => s.mins / s.dl, fmt: v => f1(v) + " min", tick: v => v }
 };
 const TIER = { legacy: "Legacy", budget: "Budget", regional: "Regional" };
 const CN = {
