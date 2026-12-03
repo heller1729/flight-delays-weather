@@ -1,7 +1,7 @@
 # Snow and Cancelled Flights: US flights and weather, 2022 to 2024
 
 Interactive data story for CS 5764 Information Visualization (Virginia Tech, Fall 2026).
-Team: Arjun Sivakumar, Pratham Jangra, Shin Shyang Kao.
+Team: Deicers · Group 15 (Arjun Sivakumar, Pratham Jangra, Shin Shyang Kao).
 
 ## What is here
 
